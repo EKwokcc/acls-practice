@@ -22,8 +22,9 @@ export default function App() {
   const [screen, setScreen] = useState<Screen>("study");
   const [questions, setQuestions] = useState<Question[]>([]);
   const [sessionKey, setSessionKey] = useState(0);
+  const [studyScope, setStudyScope] = useState<Question[] | null>(null);
+  const [testMode, setTestMode] = useState(false);
   const [activeScenario, setActiveScenario] = useState<Scenario | null>(null);
-  const [browseTarget, setBrowseTarget] = useState<Question | null>(null);
 
   async function refreshQuestions() {
     setQuestions(await loadEffectiveQuestions(bankQuestions));
@@ -33,14 +34,12 @@ export default function App() {
     refreshQuestions();
   }, []);
 
-  const studyQuestions = useMemo(() => {
-    if (browseTarget) return [browseTarget];
-    return questions;
-  }, [questions, browseTarget]);
+  const studyQuestions = useMemo(() => studyScope ?? questions, [questions, studyScope]);
 
   function resetStudy() {
     setSessionKey((k) => k + 1);
-    setBrowseTarget(null);
+    setStudyScope(null);
+    setTestMode(false);
   }
 
   return (
@@ -51,13 +50,14 @@ export default function App() {
 
       <main className="content">
         {screen === "study" && (
-          <StudySession key={sessionKey} questions={studyQuestions} onDone={resetStudy} />
+          <StudySession key={sessionKey} questions={studyQuestions} testMode={testMode} onDone={resetStudy} />
         )}
         {screen === "browse" && (
           <Browse
             questions={questions}
-            onStart={(q) => {
-              setBrowseTarget(q);
+            onStudy={(qs, tm) => {
+              setStudyScope(qs);
+              setTestMode(tm);
               setScreen("study");
             }}
           />

@@ -3,6 +3,7 @@ import type { Level, Question } from "../types";
 import { db } from "../db/db";
 import { initialSrsState, isDue, levelForBox, review } from "../engine/srs";
 import { QuestionCard } from "./QuestionCard";
+import { shuffledIndices } from "../utils/shuffle";
 
 interface QueueItem {
   question: Question;
@@ -11,9 +12,11 @@ interface QueueItem {
 
 export function StudySession({
   questions,
+  testMode = false,
   onDone,
 }: {
   questions: Question[];
+  testMode?: boolean;
   onDone: (result: { correct: number; incorrect: number }) => void;
 }) {
   const [queue, setQueue] = useState<QueueItem[]>([]);
@@ -30,15 +33,21 @@ export function StudySession({
           return { q, s };
         })
       );
-      const dueNow = rows.filter(({ s }) => isDue(s));
-      const sample = dueNow.length > 0 ? dueNow : rows;
+      let sample;
+      if (testMode) {
+        const idx = shuffledIndices(rows.length);
+        sample = idx.map((i) => rows[i]);
+      } else {
+        const dueNow = rows.filter(({ s }) => isDue(s));
+        sample = dueNow.length > 0 ? dueNow : rows;
+      }
       setQueue(sample.map(({ q, s }) => ({ question: q, level: levelForBox(s.box) })));
       setIndex(0);
       setCounts({ correct: 0, incorrect: 0 });
       setLoading(false);
     }
     build();
-  }, [questions]);
+  }, [questions, testMode]);
 
   async function bumpStat(id: string, correct: boolean) {
     const s = (await db.stats.get(id)) ?? { id, correct: 0, incorrect: 0 };
@@ -58,9 +67,7 @@ export function StudySession({
       <div className="session-done">
         <h2>Session complete</h2>
         <p>Correct: {counts.correct} · Missed: {counts.incorrect}</p>
-        <button className="btn btn-primary" onClick={() => onDone(counts)}>
-          Back to study
-        </button>
+        <button className="btn btn-primary" onClick={() => onDone(counts)}>Back to study</button>
       </div>
     );
   }
@@ -84,7 +91,7 @@ export function StudySession({
   return (
     <div className="study">
       <div className="progress">Card {index + 1} / {queue.length}</div>
-      <QuestionCard key={index} question={current.question} level={current.level} onAnswered={handleAnswered} />
+      <QuestionCard question={current.question} level={current.level} onAnswered={handleAnswered} />
     </div>
   );
 }
