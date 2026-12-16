@@ -3,6 +3,7 @@ import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
 
 export default defineConfig({
+  base: "/acls-practice/",
   plugins: [
     react(),
     VitePWA({
@@ -15,7 +16,8 @@ export default defineConfig({
         theme_color: "#0b1220",
         background_color: "#0b1220",
         display: "standalone",
-        start_url: "/",
+        start_url: "/acls-practice/",
+        scope: "/acls-practice/",
         icons: [{ src: "icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any" }],
       },
     }),
