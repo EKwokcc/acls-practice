@@ -84,7 +84,7 @@ export function StudySession({
   return (
     <div className="study">
       <div className="progress">Card {index + 1} / {queue.length}</div>
-      <QuestionCard question={current.question} level={current.level} onAnswered={handleAnswered} />
+      <QuestionCard key={index} question={current.question} level={current.level} onAnswered={handleAnswered} />
     </div>
   );
 }

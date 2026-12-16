@@ -98,6 +98,7 @@ export function ScenarioPlayer({ scenario, onDone }: {
       {stepIndex === 0 && <p className="scenario-intro">{scenario.intro}</p>}
       <div className="progress">Step {stepIndex + 1} / {scenario.steps.length}</div>
       <StepCard
+        key={stepIndex}
         step={scenario.steps[stepIndex]}
         onNext={(knew) => {
           if (knew) setCorrect((c) => c + 1);
