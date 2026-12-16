@@ -23,10 +23,15 @@ export const RHYTHM_LABELS: Record<RhythmId, string> = {
 
 const B = 70; // baseline y
 
+// QRS complex: Q down, R up, S down past baseline, then return to baseline.
+// Nets to zero vertical displacement so the ST segment sits on the baseline.
 function qrs(amp: number, w: number): string {
-  return `l0,3 l${w * 0.25},${-amp - 4} l${w * 0.25},${amp + 2} l${w * 0.25},${-amp + 2} l${w * 0.25},0`;
+  const q = 4;
+  const s = 6;
+  return `l0,${q} l${w * 0.25},${-(amp + q)} l${w * 0.25},${amp + s} l${w * 0.25},${-s} l${w * 0.25},0`;
 }
 
+// Rounded upward bump (P or T wave). Nets to zero vertical displacement.
 function bump(amp: number, w: number): string {
   return `q${w * 0.5},${-amp} ${w},0`;
 }
@@ -37,18 +42,19 @@ interface BeatSpec {
   qrsAmp: number;
   qrsWidth: number;
   tAmp: number;
+  pAmp: number;
   flat?: boolean;
 }
 
 function beatPath(spec: BeatSpec): string {
-  const { cycleWidth: cw, pr, qrsAmp, qrsWidth, tAmp } = spec;
+  const { cycleWidth: cw, pr, qrsAmp, qrsWidth, tAmp, pAmp } = spec;
   if (spec.flat) return `M0,${B}l${cw},0`;
-  const pw = cw * 0.12;
+  const pw = Math.min(cw * 0.12, pr * 0.5);
   const qx = pr;
   const tx = qx + qrsWidth + cw * 0.18;
   const tw = cw * 0.28;
   let d = `M0,${B}`;
-  d += bump(8, pw);
+  d += bump(pAmp, pw);
   d += `l${pr - pw},0`;
   d += qrs(qrsAmp, qrsWidth);
   d += `l${tx - qx - qrsWidth},0`;
@@ -70,11 +76,13 @@ function sawtoothPath(cw: number): string {
 
 function chaoticPath(cw: number): string {
   const n = 40;
+  const dx = cw / n;
   let d = `M0,${B}`;
-  let y = 0;
+  let prevY = 0;
   for (let i = 1; i <= n; i++) {
-    y = Math.sin(i * 12.9898) * 22 + Math.sin(i * 4.1) * 8;
-    d += `L${((cw * i) / n).toFixed(1)},${(B + y).toFixed(1)}`;
+    const y = Math.sin(i * 12.9898) * 22 + Math.sin(i * 4.1) * 8;
+    d += `l${dx.toFixed(2)},${(y - prevY).toFixed(2)}`;
+    prevY = y;
   }
   return d;
 }
@@ -82,17 +90,17 @@ function chaoticPath(cw: number): string {
 export function buildStripPath(rhythm: RhythmId, width: number): string {
   let spec: BeatSpec;
   switch (rhythm) {
-    case "sinus": spec = { cycleWidth: 48, pr: 16, qrsAmp: 42, qrsWidth: 6, tAmp: 16 }; break;
-    case "sinus-brady": spec = { cycleWidth: 80, pr: 22, qrsAmp: 42, qrsWidth: 6, tAmp: 16 }; break;
-    case "sinus-tach": spec = { cycleWidth: 32, pr: 10, qrsAmp: 42, qrsWidth: 5, tAmp: 14 }; break;
-    case "svt": spec = { cycleWidth: 30, pr: 2, qrsAmp: 40, qrsWidth: 4, tAmp: 8 }; break;
-    case "afib": spec = { cycleWidth: 44, pr: 12, qrsAmp: 40, qrsWidth: 5, tAmp: 10 }; break;
-    case "vt": spec = { cycleWidth: 44, pr: 4, qrsAmp: 70, qrsWidth: 16, tAmp: 0 }; break;
-    case "pea": spec = { cycleWidth: 60, pr: 18, qrsAmp: 44, qrsWidth: 10, tAmp: 12 }; break;
-    case "avb1": spec = { cycleWidth: 48, pr: 34, qrsAmp: 42, qrsWidth: 6, tAmp: 16 }; break;
-    case "avb2": spec = { cycleWidth: 48, pr: 24, qrsAmp: 42, qrsWidth: 6, tAmp: 16 }; break;
-    case "avb3": spec = { cycleWidth: 56, pr: 40, qrsAmp: 44, qrsWidth: 8, tAmp: 16 }; break;
-    default: spec = { cycleWidth: 48, pr: 16, qrsAmp: 42, qrsWidth: 6, tAmp: 16 };
+    case "sinus": spec = { cycleWidth: 48, pr: 16, qrsAmp: 42, qrsWidth: 6, tAmp: 16, pAmp: 8 }; break;
+    case "sinus-brady": spec = { cycleWidth: 80, pr: 22, qrsAmp: 42, qrsWidth: 6, tAmp: 16, pAmp: 8 }; break;
+    case "sinus-tach": spec = { cycleWidth: 32, pr: 10, qrsAmp: 42, qrsWidth: 5, tAmp: 14, pAmp: 8 }; break;
+    case "svt": spec = { cycleWidth: 30, pr: 2, qrsAmp: 40, qrsWidth: 4, tAmp: 8, pAmp: 0 }; break;
+    case "afib": spec = { cycleWidth: 44, pr: 12, qrsAmp: 40, qrsWidth: 5, tAmp: 10, pAmp: 0 }; break;
+    case "vt": spec = { cycleWidth: 44, pr: 4, qrsAmp: 60, qrsWidth: 16, tAmp: 0, pAmp: 0 }; break;
+    case "pea": spec = { cycleWidth: 60, pr: 18, qrsAmp: 44, qrsWidth: 10, tAmp: 12, pAmp: 8 }; break;
+    case "avb1": spec = { cycleWidth: 48, pr: 34, qrsAmp: 42, qrsWidth: 6, tAmp: 16, pAmp: 8 }; break;
+    case "avb2": spec = { cycleWidth: 48, pr: 24, qrsAmp: 42, qrsWidth: 6, tAmp: 16, pAmp: 8 }; break;
+    case "avb3": spec = { cycleWidth: 56, pr: 40, qrsAmp: 44, qrsWidth: 8, tAmp: 16, pAmp: 8 }; break;
+    default: spec = { cycleWidth: 48, pr: 16, qrsAmp: 42, qrsWidth: 6, tAmp: 16, pAmp: 8 };
   }
 
   let full = "";

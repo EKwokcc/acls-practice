@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { Scenario, ScenarioStep } from "../types";
 import { gradeAnswer, type GradeResult } from "../engine/grading";
 import { EcgStrip } from "../ecg/EcgStrip";
+import { shuffledIndices } from "../utils/shuffle";
 
 function StepCard({ step, onNext }: {
   step: ScenarioStep;
@@ -11,6 +12,9 @@ function StepCard({ step, onNext }: {
   const [grade, setGrade] = useState<GradeResult | null>(null);
   const [revealed, setRevealed] = useState(false);
   const [selected, setSelected] = useState<number | null>(null);
+  const [order] = useState<number[]>(() =>
+    step.choices ? shuffledIndices(step.choices.length) : []
+  );
 
   function submit() {
     setGrade(gradeAnswer(text, step.keywords));
@@ -23,9 +27,10 @@ function StepCard({ step, onNext }: {
       <p className="prompt">{step.prompt}</p>
       {step.choices ? (
         <div className="choices">
-          {step.choices.map((c, i) => {
-            const isCorrect = i === 0;
-            const isPicked = selected === i;
+          {order.map((origIndex) => {
+            const c = step.choices![origIndex];
+            const isCorrect = origIndex === 0;
+            const isPicked = selected === origIndex;
             let cls = "choice";
             if (revealed) {
               if (isCorrect) cls += " correct";
@@ -33,11 +38,11 @@ function StepCard({ step, onNext }: {
             }
             return (
               <button
-                key={i}
+                key={origIndex}
                 className={cls}
                 disabled={revealed}
                 onClick={() => {
-                  setSelected(i);
+                  setSelected(origIndex);
                   setRevealed(true);
                 }}
               >

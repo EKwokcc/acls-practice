@@ -3,6 +3,7 @@ import type { Level, Question } from "../types";
 import { gradeAnswer, type GradeResult } from "../engine/grading";
 import { EcgStrip } from "../ecg/EcgStrip";
 import { AnswerReveal } from "./AnswerReveal";
+import { shuffledIndices } from "../utils/shuffle";
 
 function fillPrompt(q: Question): string {
   if (q.blank) return q.prompt.replace(q.blank, "______");
@@ -18,6 +19,9 @@ export function QuestionCard({ question, level, onAnswered }: {
   const [grade, setGrade] = useState<GradeResult | null>(null);
   const [revealed, setRevealed] = useState(false);
   const [selected, setSelected] = useState<number | null>(null);
+  const [order] = useState<number[]>(() =>
+    question.choices ? shuffledIndices(question.choices.length) : []
+  );
 
   const prompt = level === "fill" ? fillPrompt(question) : question.prompt;
 
@@ -42,16 +46,17 @@ export function QuestionCard({ question, level, onAnswered }: {
 
       {level === "mc" && question.choices && (
         <div className="choices">
-          {question.choices.map((c, i) => {
-            const isCorrect = i === 0;
-            const isPicked = selected === i;
+          {order.map((origIndex) => {
+            const c = question.choices![origIndex];
+            const isCorrect = origIndex === 0;
+            const isPicked = selected === origIndex;
             let cls = "choice";
             if (revealed) {
               if (isCorrect) cls += " correct";
               else if (isPicked) cls += " wrong";
             }
             return (
-              <button key={i} className={cls} onClick={() => choose(i)} disabled={revealed}>
+              <button key={origIndex} className={cls} onClick={() => choose(origIndex)} disabled={revealed}>
                 {c}
               </button>
             );
